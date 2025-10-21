@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Pop Game - 전체 과</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans KR', 'Malgun Gothic', Arial, sans-serif;
+            background: linear-gradient(135deg, #E3F2FD 0%, #90CAF9 50%, #64B5F6 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.4) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.3) 0%, transparent 50%);
+            pointer-events: none;
+        }
+        
+        .container {
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* 과 선택 화면 */
+        .lesson-select-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 20px;
+        }
+        
+        .lesson-select-box {
+            background: linear-gradient(135deg, #42A5F5 0%, #2196F3 100%);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 
+                0 20px 60px rgba(33, 150, 243, 0.4),
+                inset 0 1px 0 rgba(255,255,255,0.4);
+            border: 4px solid rgba(255,255,255,0.5);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        .select-title {
+            font-size: 2.5em;
+            font-weight: 900;
+            color: white;
+            text-align: center;
+            margin-bottom: 15px;
+            text-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+        
+        .select-subtitle {
+            font-size: 1.2em;
+            color: rgba(255,255,255,0.9);
+            text-align: center;
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+        
+        .lesson-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .lesson-btn {
+            background: linear-gradient(135deg, #ffffff 0%, #f0f4ff 100%);
+            border: none;
+            padding: 25px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 
+                0 8px 20px rgba(0,0,0,0.15),
+                inset 0 1px 0 rgba(255,255,255,0.8);
+            border: 3px solid rgba(255,255,255,0.5);
+            position: relative;
+        }
+        
+        .lesson-btn::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 10px;
+            right: 10px;
+            height: 5px;
+            background: rgba(0,0,0,0.1);
+            border-radius: 50%;
+            filter: blur(4px);
+        }
+        
+        .lesson-btn:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 
+                0 12px 30px rgba(33, 150, 243, 0.3),
+                inset 0 1px 0 rgba(255,255,255,0.9);
+        }
+        
+        .lesson-btn:active {
+            transform: translateY(-2px) scale(1);
+        }
+        
+        .lesson-emoji {
+            font-size: 2em;
+            display: block;
+            margin-bottom: 8px;
+        }
+        
+        .lesson-number {
+            font-size: 1.5em;
+            font-weight: 900;
+            color: #1976D2;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .lesson-count {
+            font-size: 0.9em;
+            color: #666;
+            font-weight: 600;
+        }
+        
+        /* 게임 화면 */
+        .game-screen {
+            display: none;
+        }
+        
+        .game-screen.active {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #42A5F5 0%, #2196F3 100%);
+            padding: 20px 25px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            box-shadow: 
+                0 10px 30px rgba(33, 150, 243, 0.3),
+                inset 0 1px 0 rgba(255,255,255,0.4);
+            border: 3px solid rgba(255,255,255,0.5);
+        }
+        
+        .title {
+            font-size: 2em;
+            font-weight: 900;
+            color: white;
+            text-align: center;
+            margin-bottom: 15px;
+            text-shadow: 
+                0 2px 10px rgba(0,0,0,0.3),
+                0 0 20px rgba(255,255,255,0.2);
+            letter-spacing: 1px;
+        }
+        
+        .back-btn {
+            position: absolute;
+            left: 25px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,255,255,0.3);
+            border: 2px solid rgba(255,255,255,0.5);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+        
+        .back-btn:hover {
+            background: rgba(255,255,255,0.5);
+            transform: translateY(-50%) scale(1.1);
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .info-item {
+            background: linear-gradient(135deg, #ffffff 0%, #e8f0ff 100%);
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            box-shadow: 
+                0 5px 15px rgba(0,0,0,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.8);
+            border: 2px solid rgba(255,255,255,0.5);
+            position: relative;
+        }
+        
+        .info-item::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 5px;
+            right: 5px;
+            height: 3px;
+            background: rgba(0,0,0,0.1);
+            border-radius: 50%;
+            filter: blur(2px);
+        }
+        
+        .info-label {
+            color: #1976D2;
+            font-size: 0.9em;
+            margin-right: 5px;
+            font-weight: 600;
+        }
+        
+        .info-value {
+            font-weight: 900;
+            color: #0D47A1;
+            font-size: 1.2em;
+        }
+        
+        .timer {
+            background: linear-gradient(135deg, #ffd93d 0%, #ffb93d 100%);
+            border: 3px solid #ff9d3d;
+            box-shadow: 
+                0 5px 20px rgba(255, 157, 61, 0.4),
+                inset 0 1px 0 rgba(255,255,255,0.6);
+        }
+        
+        .timer .info-label {
+            color: #8b5a00;
+        }
+        
+        .timer .info-value {
+            color: #c74400;
+            font-size: 1.4em;
+            text-shadow: 0 1px 2px rgba(255,255,255,0.5);
+        }
+        
+        .question-box {
+            background: linear-gradient(135deg, #ffffff 0%, #f0f4ff 100%);
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 
+                0 8px 25px rgba(0,0,0,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.9);
+            border: 3px solid rgba(255,255,255,0.6);
+            position: relative;
+        }
+        
+        .question-box::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 10px;
+            right: 10px;
+            height: 5px;
+            background: rgba(0,0,0,0.1);
+            border-radius: 50%;
+            filter: blur(3px);
+        }
+        
+        .question-label {
+            color: #1976D2;
+            font-size: 1em;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .question-text {
+            font-size: 2.5em;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 15px 0;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .game-area {
+            flex: 1;
+            position: relative;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0%, rgba(144, 202, 249, 0.3) 100%);
+            border-radius: 20px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            border: 3px solid rgba(255,255,255,0.6);
+            box-shadow: 
+                inset 0 0 50px rgba(255,255,255,0.3),
+                0 5px 20px rgba(33, 150, 243, 0.2);
+        }
+        
+        .bubble {
+            position: absolute;
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 900;
+            font-size: 1.05em;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            transition: all 0.2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            user-select: none;
+            box-shadow: 
+                0 10px 25px rgba(0,0,0,0.3),
+                inset 0 -3px 8px rgba(0,0,0,0.2),
+                inset 0 3px 8px rgba(255,255,255,0.3);
+            border: 3px solid rgba(255,255,255,0.4);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            transform-style: preserve-3d;
+        }
+        
+        .bubble::before {
+            content: '';
+            position: absolute;
+            top: 15%;
+            left: 20%;
+            width: 30%;
+            height: 30%;
+            background: radial-gradient(circle, rgba(255,255,255,0.6) 0%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(3px);
+        }
+        
+        .bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 10%;
+            right: 10%;
+            height: 8px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 50%;
+            filter: blur(5px);
+            transform: translateZ(-10px);
+        }
+        
+        .bubble:hover {
+            transform: translateY(-8px) scale(1.15);
+            box-shadow: 
+                0 15px 35px rgba(0,0,0,0.4),
+                inset 0 -3px 8px rgba(0,0,0,0.2),
+                inset 0 3px 8px rgba(255,255,255,0.4);
+        }
+        
+        .bubble:active {
+            transform: translateY(-4px) scale(1.05);
+        }
+        
+        .bubble.pop {
+            animation: popAnimation 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+            pointer-events: none;
+        }
+        
+        @keyframes popAnimation {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            30% {
+                transform: scale(1.5) rotate(10deg);
+                opacity: 0.8;
+            }
+            60% {
+                transform: scale(1.3) rotate(-5deg);
+                opacity: 0.4;
+            }
+            100% {
+                transform: scale(0) rotate(20deg);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0) translateX(0) rotate(0deg);
+            }
+            25% {
+                transform: translateY(-20px) translateX(15px) rotate(5deg);
+            }
+            50% {
+                transform: translateY(-10px) translateX(-15px) rotate(-5deg);
+            }
+            75% {
+                transform: translateY(-25px) translateX(10px) rotate(3deg);
+            }
+        }
+        
+        .result-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(144, 202, 249, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+        
+        .result-screen.show {
+            display: flex;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .result-box {
+            background: linear-gradient(135deg, #42A5F5 0%, #2196F3 100%);
+            padding: 50px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 
+                0 20px 60px rgba(33, 150, 243, 0.5),
+                inset 0 1px 0 rgba(255,255,255,0.4);
+            border: 4px solid rgba(255,255,255,0.5);
+            position: relative;
+            animation: slideUp 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .result-box::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 20px;
+            right: 20px;
+            height: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 50%;
+            filter: blur(8px);
+        }
+        
+        .result-title {
+            font-size: 2.5em;
+            color: white;
+            margin-bottom: 20px;
+            font-weight: 900;
+            text-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+        
+        .result-emoji {
+            font-size: 6em;
+            margin: 20px 0;
+            animation: bounce 1s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .score-display {
+            font-size: 4em;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ffd93d 0%, #ffb93d 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 25px 0;
+            text-shadow: 0 5px 15px rgba(255, 185, 61, 0.5);
+            filter: drop-shadow(0 3px 6px rgba(0,0,0,0.3));
+        }
+        
+        .time-display {
+            font-size: 1.5em;
+            color: #e0e7ff;
+            margin: 15px 0;
+            font-weight: 600;
+        }
+        
+        .result-message {
+            font-size: 1.4em;
+            color: white;
+            margin: 25px 0;
+            line-height: 1.6;
+            font-weight: 600;
+        }
+        
+        .btn-restart {
+            background: linear-gradient(135deg, #38ef7d 0%, #11998e 100%);
+            color: white;
+            border: none;
+            padding: 18px 50px;
+            font-size: 1.3em;
+            font-weight: 900;
+            border-radius: 30px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 
+                0 8px 20px rgba(17, 153, 142, 0.4),
+                inset 0 1px 0 rgba(255,255,255,0.3);
+            border: 3px solid rgba(255,255,255,0.2);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        
+        .btn-restart::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 15px;
+            right: 15px;
+            height: 5px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 50%;
+            filter: blur(4px);
+        }
+        
+        .btn-restart:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 
+                0 12px 30px rgba(17, 153, 142, 0.5),
+                inset 0 1px 0 rgba(255,255,255,0.4);
+        }
+        
+        .btn-restart:active {
+            transform: translateY(-2px) scale(1);
+        }
+        
+        .btn-home {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .btn-home::after {
+            background: rgba(0,0,0,0.2);
+        }
+        
+        .feedback {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            font-weight: 900;
+            padding: 35px 70px;
+            border-radius: 25px;
+            animation: feedbackAnimation 1s forwards;
+            z-index: 999;
+            pointer-events: none;
+            box-shadow: 
+                0 15px 40px rgba(0,0,0,0.4),
+                inset 0 2px 0 rgba(255,255,255,0.3);
+            border: 4px solid rgba(255,255,255,0.3);
+            text-shadow: 0 3px 6px rgba(0,0,0,0.3);
+        }
+        
+        .feedback.correct {
+            background: linear-gradient(135deg, #38ef7d 0%, #11998e 100%);
+            color: white;
+        }
+        
+        .feedback.wrong {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+        }
+        
+        @keyframes feedbackAnimation {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5) rotate(-5deg);
+            }
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2) rotate(5deg);
+            }
+            40% {
+                transform: translate(-50%, -50%) scale(1.1) rotate(-3deg);
+            }
+            60% {
+                transform: translate(-50%, -50%) scale(1.05) rotate(2deg);
+            }
+            80% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8) rotate(0deg);
+            }
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        @media (max-width: 768px) {
+            .title {
+                font-size: 1.6em;
+            }
+            
+            .question-text {
+                font-size: 2em;
+            }
+            
+            .bubble {
+                width: 95px;
+                height: 95px;
+                font-size: 0.95em;
+            }
+            
+            .result-box {
+                padding: 35px;
+            }
+            
+            .score-display {
+                font-size: 3em;
+            }
+            
+            .lesson-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .select-title {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 과 선택 화면 -->
+    <div class="lesson-select-screen" id="lessonSelectScreen">
+        <div class="lesson-select-box">
+            <div class="select-title">🎈 Word Pop Game</div>
+            <div class="select-subtitle">학습할 과를 선택하세요</div>
+            <div class="lesson-grid">
+                <button class="lesson-btn" onclick="startLesson(1)">
+                    <span class="lesson-emoji">📘</span>
+                    <span class="lesson-number">1과</span>
+                    <span class="lesson-count">24개 단어</span>
+                </button>
+                <button class="lesson-btn" onclick="startLesson(2)">
+                    <span class="lesson-emoji">📗</span>
+                    <span class="lesson-number">2과</span>
+                    <span class="lesson-count">20개 단어</span>
+                </button>
+                <button class="lesson-btn" onclick="startLesson(3)">
+                    <span class="lesson-emoji">📙</span>
+                    <span class="lesson-number">3과</span>
+                    <span class="lesson-count">20개 단어</span>
+                </button>
+                <button class="lesson-btn" onclick="startLesson(4)">
+                    <span class="lesson-emoji">📕</span>
+                    <span class="lesson-number">4과</span>
+                    <span class="lesson-count">20개 단어</span>
+                </button>
+                <button class="lesson-btn" onclick="startLesson(5)">
+                    <span class="lesson-emoji">📓</span>
+                    <span class="lesson-number">5과</span>
+                    <span class="lesson-count">21개 단어</span>
+                </button>
+                <button class="lesson-btn" onclick="startLesson(6)">
+                    <span class="lesson-emoji">📔</span>
+                    <span class="lesson-number">6과</span>
+                    <span class="lesson-count">21개 단어</span>
+                </button>
+                <button class="lesson-btn" onclick="startLesson(7)">
+                    <span class="lesson-emoji">📒</span>
+                    <span class="lesson-number">7과</span>
+                    <span class="lesson-count">18개 단어</span>
+                </button>
+                <button class="lesson-btn" onclick="startLesson(8)">
+                    <span class="lesson-emoji">📖</span>
+                    <span class="lesson-number">8과</span>
+                    <span class="lesson-count">22개 단어</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 게임 화면 -->
+    <div class="container game-screen" id="gameScreen">
+        <div class="header" style="position: relative;">
+            <button class="back-btn" onclick="goToLessonSelect()">◀ 돌아가기</button>
+            <div class="title">🎈 <span id="lessonTitle">Word Pop Game</span></div>
+            <div class="game-info">
+                <div class="info-item">
+                    <span class="info-label">문제</span>
+                    <span class="info-value" id="questionNumber">1</span>
+                    <span class="info-label">/ 10</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">점수</span>
+                    <span class="info-value" id="currentScore">0</span>
+                    <span class="info-label">점</span>
+                </div>
+                <div class="info-item timer">
+                    <span class="info-label">⏱️</span>
+                    <span class="info-value" id="timerDisplay">0.0</span>
+                    <span class="info-label">초</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="question-box">
+            <div class="question-label">다음 뜻에 해당하는 단어를 찾으세요:</div>
+            <div class="question-text" id="questionText">Loading...</div>
+        </div>
+        
+        <div class="game-area" id="gameArea"></div>
+    </div>
+    
+    <!-- 결과 화면 -->
+    <div class="result-screen" id="resultScreen">
+        <div class="result-box">
+            <div class="result-title">🎉 게임 완료!</div>
+            <div class="result-emoji" id="resultEmoji">🏆</div>
+            <div class="score-display" id="finalScore">0점</div>
+            <div class="time-display">총 소요 시간: <span id="totalTime">0</span>초</div>
+            <div class="result-message" id="resultMessage"></div>
+            <button class="btn-restart" onclick="restartGame()">다시 하기</button>
+            <button class="btn-restart btn-home" onclick="goToLessonSelect()">과 선택</button>
+        </div>
+    </div>
+    
+    <script src="all-words-data.js"></script>
+    <script>
+        // 게임 변수
+        let currentLesson = 1;
+        let gameQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let gameStartTime = 0;
+        let timerInterval = null;
+        
+        // 과 선택
+        function startLesson(lessonNumber) {
+            currentLesson = lessonNumber;
+            document.getElementById('lessonSelectScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.add('active');
+            document.getElementById('lessonTitle').textContent = lessonNumber + '과 단어';
+            initGame();
+        }
+        
+        // 과 선택 화면으로 돌아가기
+        function goToLessonSelect() {
+            document.getElementById('lessonSelectScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('resultScreen').classList.remove('show');
+            document.getElementById('gameArea').innerHTML = '';
+            clearInterval(timerInterval);
+        }
+        
+        // 배열 섞기
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+        
+        // 랜덤 색상
+        function getRandomColor() {
+            return bubbleColors[Math.floor(Math.random() * bubbleColors.length)];
+        }
+        
+        // 게임 초기화
+        function initGame() {
+            const lessonWords = allLessons[currentLesson];
+            const shuffled = shuffleArray(lessonWords);
+            gameQuestions = shuffled.slice(0, Math.min(10, lessonWords.length));
+            currentQuestionIndex = 0;
+            score = 0;
+            gameStartTime = Date.now();
+            
+            // 타이머 시작 (0.1초마다 업데이트)
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                const elapsed = ((Date.now() - gameStartTime) / 1000).toFixed(1);
+                document.getElementById('timerDisplay').textContent = elapsed;
+            }, 100);
+            
+            updateScore();
+            loadQuestion();
+        }
+        
+        // 문제 로드
+        function loadQuestion() {
+            if (currentQuestionIndex >= gameQuestions.length) {
+                endGame();
+                return;
+            }
+            
+            const question = gameQuestions[currentQuestionIndex];
+            
+            // UI 업데이트
+            document.getElementById('questionNumber').textContent = currentQuestionIndex + 1;
+            document.getElementById('questionText').textContent = question.english;
+            
+            // 풍선 생성
+            createBubbles(question);
+        }
+        
+        // 풍선 생성
+        function createBubbles(correctAnswer) {
+            const gameArea = document.getElementById('gameArea');
+            gameArea.innerHTML = '';
+            
+            const lessonWords = allLessons[currentLesson];
+            const choices = [correctAnswer];
+            const others = lessonWords.filter(w => w.english !== correctAnswer.english);
+            const shuffled = shuffleArray(others);
+            
+            const numBubbles = 5 + Math.floor(Math.random() * 4); // 5-8개
+            for (let i = 0; i < numBubbles - 1 && i < shuffled.length; i++) {
+                choices.push(shuffled[i]);
+            }
+            
+            const shuffledChoices = shuffleArray(choices);
+            
+            const areaWidth = gameArea.offsetWidth;
+            const areaHeight = gameArea.offsetHeight;
+            const bubbleSize = window.innerWidth < 768 ? 95 : 110;
+            
+            shuffledChoices.forEach((word, index) => {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.textContent = word.korean;
+                bubble.style.backgroundColor = getRandomColor();
+                
+                let x, y, attempts = 0;
+                do {
+                    x = Math.random() * (areaWidth - bubbleSize - 20) + 10;
+                    y = Math.random() * (areaHeight - bubbleSize - 20) + 10;
+                    attempts++;
+                } while (attempts < 50 && isOverlapping(x, y, bubbleSize));
+                
+                bubble.style.left = x + 'px';
+                bubble.style.top = y + 'px';
+                
+                const duration = 3 + Math.random() * 2;
+                bubble.style.animation = `float ${duration}s ease-in-out infinite`;
+                bubble.style.animationDelay = (Math.random() * 2) + 's';
+                
+                bubble.addEventListener('click', () => handleBubbleClick(word, bubble, correctAnswer));
+                
+                gameArea.appendChild(bubble);
+            });
+        }
+        
+        // 겹침 체크
+        function isOverlapping(x, y, size) {
+            const bubbles = document.querySelectorAll('.bubble');
+            for (let bubble of bubbles) {
+                const bx = parseFloat(bubble.style.left);
+                const by = parseFloat(bubble.style.top);
+                const distance = Math.sqrt((x - bx) ** 2 + (y - by) ** 2);
+                if (distance < size * 1.3) return true;
+            }
+            return false;
+        }
+        
+        // 풍선 클릭 처리
+        function handleBubbleClick(word, bubbleElement, correctAnswer) {
+            const isCorrect = word.english === correctAnswer.english;
+            
+            bubbleElement.classList.add('pop');
+            
+            if (isCorrect) {
+                score += 100;
+                
+                updateScore();
+                showFeedback('정답! 🎉', 'correct');
+                
+                setTimeout(() => {
+                    document.getElementById('gameArea').innerHTML = '';
+                    nextQuestion();
+                }, 800);
+                
+            } else {
+                showFeedback('오답! ❌', 'wrong');
+                setTimeout(() => {
+                    bubbleElement.remove();
+                }, 600);
+            }
+        }
+        
+        // 점수 업데이트
+        function updateScore() {
+            document.getElementById('currentScore').textContent = score;
+        }
+        
+        // 피드백 표시
+        function showFeedback(message, type) {
+            const feedback = document.createElement('div');
+            feedback.className = `feedback ${type}`;
+            feedback.textContent = message;
+            document.body.appendChild(feedback);
+            
+            setTimeout(() => feedback.remove(), 1000);
+        }
+        
+        // 다음 문제
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+        
+        // 게임 종료
+        function endGame() {
+            clearInterval(timerInterval);
+            
+            const totalTime = ((Date.now() - gameStartTime) / 1000).toFixed(1);
+            
+            document.getElementById('finalScore').textContent = score + '점';
+            document.getElementById('totalTime').textContent = totalTime;
+            
+            let emoji = '🎉';
+            let message = '';
+            
+            if (score === 1000) {
+                emoji = '👑';
+                message = '완벽해요! 모든 문제를 맞추셨어요!';
+            } else if (score >= 800) {
+                emoji = '🌟';
+                message = '훌륭해요! 정말 잘하셨어요!';
+            } else if (score >= 600) {
+                emoji = '🎊';
+                message = '잘했어요! 계속 연습하면 더 좋아질 거예요!';
+            } else if (score >= 400) {
+                emoji = '😊';
+                message = '좋아요! 다시 도전해보세요!';
+            } else {
+                emoji = '💪';
+                message = '괜찮아요! 연습하면 실력이 늘어요!';
+            }
+            
+            document.getElementById('resultEmoji').textContent = emoji;
+            document.getElementById('resultMessage').textContent = message;
+            document.getElementById('resultScreen').classList.add('show');
+        }
+        
+        // 게임 재시작
+        function restartGame() {
+            document.getElementById('resultScreen').classList.remove('show');
+            document.getElementById('gameArea').innerHTML = '';
+            initGame();
+        }
+    </script>
+</body>
+</html>
